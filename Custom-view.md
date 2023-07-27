@@ -67,9 +67,9 @@ class TestView @JvmOverloads constructor(
 > Конечная цель метода `onMeasure` - определить размер и расположение `View` на экране. В качестве параметров он принимает две переменные `widthMeasureSpec` и `heightMeasureSpec`, которые в свою очередь представляют собой требования измерения ширины и высоты `View`. При переопределении данного метода, необходимо указать ширину и высоту `View` самостоятельно, используя метод `setMeasuredDimension`.
 `MeasureSpec` - это класс, используемый для определения размеров `View` в Android. Когда `View` помещается на экран, ей нужно знать, какое место ей предоставлено, чтобы правильно расположиться и отобразиться. MeasureSpec состоит из двух основных компонентов: размера и режима измерения.
 Режим измерения может быть одним из трех типов:
-> * `EXACTLY` - размер View должен быть задан точно (например, в `dp` или `px`). Это может быть указано в макете View с атрибутом `android:layout_width` или `android:layout_height` со значением фиксированной ширины или высоты.
+> * `EXACTLY` - размер View должен быть задан точно (например, в `dp` или `px`). Это может быть указано в макете `View` с атрибутом `android:layout_width` или `android:layout_height` со значением фиксированной ширины или высоты.
 > * `AT_MOST` - `View` может быть любого размера, который не превышает указанный максимальный размер, например, `layout_width="wrap_content"`. Это означает, что `View` может иметь любой размер, пока он не превышает размер родительского контейнера.
-> * `UNSPECIFIED` - размер `View` может быть любым, не ограниченным размером родителя.
+> * `UNSPECIFIED` - размер `View` может быть любым, не ограниченным размером родителя. Скорее всего `View` находится в скролящемся контейнере или где-то был вызван meausure для собственных измерений. В таком случае в `size` всегда 0.
 
 > Для того, чтобы получить размеры `View` на основе `MeasureSpec`, можно использовать методы `MeasureSpec.getSize()` и `MeasureSpec.getMode()`:
 > * `getSize(measureSpec: Int)` - извлекает размер из заданного объекта `MeasureSpec`.
@@ -144,9 +144,23 @@ override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
 
 > Метод `onRestoreInstanceState()` вызывается после того, как `View` была пересоздана, чтобы восстановить ее состояние из `Bundle`. Метод `onRestoreInstanceState()` может вызываться после метода `onFinishInflate()`, поэтому необходимо учитывать это при восстановлении состояния `View`. Эти методы могут работать только с `Serializable` или `Parcelable`.
 
+![image](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/assets/90860710/a49960a7-1f07-46d6-b598-0677fb65e783)
+
+![image](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/assets/90860710/d1e82503-bf3c-41ca-88ce-cf25833a7268)
+
+
 * `onTouchEvent`
 
-> Это один из методов обработки событий пользовательского ввода в `View`. Вызывается при каждом событии касания на `View`, например при нажатии, перемещении или отпускании пальца.
+> Это один из методов обработки событий пользовательского ввода в `View`. Вызывается при каждом событии касания на `View`, например при нажатии, перемещении или отпускании пальца. 
+
+> `MotionEvent.ACTION_CANCEL` - когда обработку touch перехватил другой элемент, например, при скролле; следует рассматривать как завершение взаимодействия пользователя с `View`. `MotionEvent.ACTION_POINTER_DOWN` или `MotionEvent.ACTION_POINTER_UP` - для multitouch.
+
+## Touches
+
+* `dispatchTouchEvent` - `true`, если нужно получать дальше events при текущем взаимодействии
+* `onInterceptTouchEvent` - `true`, если нужно остановить распространение event дочерним элементам, только для `ViewGroup`
+* `onTouchEvent` - `true`, если удалось обработать событие
+
 
 ## Обновление `View`
 
@@ -245,25 +259,37 @@ private val detector: GestureDetector = GestureDetector(context, myListener)
 Независимо от того, используется ли `GestureDetector.SimpleOnGestureListener`, всегда нужно реализовывать метод `onDown()`, который возвращает значение `true`. Этот шаг необходим, поскольку все жесты начинаются с сообщения `onDown()`. Если вернуть `false` из `onDown()`, как это делает `GestureDetector.SimpleOnGestureListener`, система предполагает, что следует игнорировать остальную часть жеста, а другие методы `GestureDetector.OnGestureListener` никогда не вызываются.
 Единственный раз, когда нужно вернуть `false` из `onDown()`, это если нужно игнорировать весь жест.
 
+```kotlin
+override fun onTouchEvent(event: MotionEvent): Boolean {
+    return detector.onTouchEvent(event).let { result ->
+        if (!result) {
+            if (event.action == MotionEvent.ACTION_UP) {
+                stopScrolling()
+                true
+            } else false
+        } else true
+    }
+}
+```
+
 ## `ViewGroup`
 
-Мы можем рисовать только поверх `ViewGroup`
+Мы можем рисовать только поверх `ViewGroup`. Для рисование используется не `onDraw` (хотя можно использовать и его, произведя кое-какие настройки), а `dispatchDraw`.
 
 ## Рисование текста
 
 ![image](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/assets/90860710/4c2a7ec2-c21d-4860-a060-a6b72c941ca1)
 
-По вертикали рисование текста идет относительно baseline, с которой ассоциируется координата `y = 0`.
+По вертикали рисование текста идет относительно `baseline`, с которой ассоциируется координата `y = 0`.
 Layouts для отрисовки текста:
-BoringLayout - простой однострочный текст
-StaticLayout - многострочный неизменяемый текст
-DynamicLayout - изменяемый
+* `BoringLayout` - простой однострочный текст
+* `StaticLayout` - многострочный неизменяемый текст
+* `DynamicLayout` - изменяемый
 
-PorterDuff - способ наложения одного изображения на другое
+`PorterDuff` - способ наложения одного изображения на другое
 
 ![image](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/assets/90860710/d2d540dd-aa50-457c-8461-6ed7ca2f0942)
 ![image](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/assets/90860710/5e629497-4173-4a89-8156-d2d4e6bd0275)
-
 
 ## Полезные ресурсы
 
