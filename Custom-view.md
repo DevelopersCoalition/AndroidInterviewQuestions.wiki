@@ -1,4 +1,4 @@
-# Гайдлайны custom view
+# Гайдлайны `custom view`
 
 ## Когда может понадобиться
 * Специфичный дизайн или анимация
@@ -52,6 +52,65 @@ class TestView @JvmOverloads constructor(
 ```
 
 * **Конструктор с одним параметром** `constructor(context: Context?)`. Используется для создания `View` из кода.
-* **Конструктор с двумя параметрами** `constructor(context: Context?, attrs: AttributeSet?)`. Используется для создания `View` с использованием XML-макета. В этом конструкторе можно получить значения атрибутов `View`, указанных в XML-разметке, и использовать их для настройки свойств custom view.
+* **Конструктор с двумя параметрами** `constructor(context: Context?, attrs: AttributeSet?)`. Используется для создания `View` с использованием XML-макета. В этом конструкторе можно получить значения атрибутов `View`, указанных в XML-разметке, и использовать их для настройки свойств `custom view`.
 * **Конструктор с тремя параметрами** `constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int)`. Вызывается при создании `View` с помощью XML-разметки и задании значения стиля `defStyleAttr` из темы.
 * **Конструктор с четырьмя параметрами** `constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int, defStyleRes: Int)`. Используется для создания `View` с использованием XML-макета, со стилем из темы и/или с ресурсом стиля.
+
+# Методы жизненного цикла
+
+* `onAttachToWindow`
+
+> После вызова данного метода, наша View прикрепляется к нашему Activity.
+
+* `onMeasure`
+
+> Конечная цель метода `onMeasure` - определить размер и расположение `View` на экране. В качестве параметров он принимает две переменные `widthMeasureSpec` и `heightMeasureSpec`, которые в свою очередь представляют собой требования измерения ширины и высоты `View`. При переопределении данного метода, необходимо указать ширину и высоту `View` самостоятельно, используя метод `setMeasuredDimension`.
+`MeasureSpec` - это класс, используемый для определения размеров `View` в Android. Когда `View` помещается на экран, ей нужно знать, какое место ей предоставлено, чтобы правильно расположиться и отобразиться. MeasureSpec состоит из двух основных компонентов: размера и режима измерения.
+Режим измерения может быть одним из трех типов:
+> * `EXACTLY` - размер View должен быть задан точно (например, в `dp` или `px`). Это может быть указано в макете View с атрибутом `android:layout_width` или `android:layout_height` со значением фиксированной ширины или высоты.
+> * `AT_MOST` - `View` может быть любого размера, который не превышает указанный максимальный размер, например, `layout_width="wrap_content"`. Это означает, что `View` может иметь любой размер, пока он не превышает размер родительского контейнера.
+> * `UNSPECIFIED` - размер `View` может быть любым, не ограниченным размером родителя.
+> Для того, чтобы получить размеры `View` на основе `MeasureSpec`, можно использовать методы `MeasureSpec.getSize()` и `MeasureSpec.getMode()`:
+> * `getSize(measureSpec: Int)` - извлекает размер из заданного объекта `MeasureSpec`.
+> * `getMode(measureSpec: Int)` - извлекает режим из заданного объекта `MeasureSpec`.
+
+```kotlin
+override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    val desiredWidth = 100 // Предполагаемая ширина View
+    val desiredHeight = 100 // Предполагаемая высота View
+
+    val widthMode = MeasureSpec.getMode(widthMeasureSpec)
+    val widthSize = MeasureSpec.getSize(widthMeasureSpec)
+    val heightMode = MeasureSpec.getMode(heightMeasureSpec)
+    val heightSize = MeasureSpec.getSize(heightMeasureSpec)
+
+    val width = when (widthMode) {
+        MeasureSpec.EXACTLY -> widthSize // Задан конкретный размер для ширины
+        MeasureSpec.AT_MOST -> min(desiredWidth, widthSize) // Размер не должен превышать заданный размер
+        else -> desiredWidth // Задать предпочтительный размер, если точного или максимального размера не задано
+    }
+
+    val height = when (heightMode) {
+        MeasureSpec.EXACTLY -> heightSize // Задан конкретный размер для высоты
+        MeasureSpec.AT_MOST -> min(desiredHeight, heightSize) // Размер не должен превышать заданный размер
+        else -> desiredHeight // Задать предпочтительный размер, если точного или максимального размера не задано
+    }
+
+    setMeasuredDimension(width, height) // Устанавливаем фактический размер View
+}
+```
+
+* `onLayout`
+
+> Метод `onLayout()` вызывается при каждом изменении размера и позиции `View`, в том числе при его создании и перерисовке. Обычно этот метод переопределяется в `custom view` только в том случае, когда в нем есть дочерние `View`, которые нужно разместить в определенном порядке.
+
+* `onDraw`
+
+> Основной метод при разработке собственной `View`. При переопределении метода `onDraw()` используется объект `Canvas`, на котором можно рисовать графические элементы. Также в этом методе можно использовать объекты `Paint` и `Path`, которые определяют стиль и форму рисуемых элементов.
+
+* `onSizeChanged`
+
+> Метод `onSizeChanged()` вызывается при изменении размеров `View` (смена ориентация устройства, изменение размера родительского контейнера) и может быть переопределен в `custom view` для реакции на эти изменения. В `onSizeChanged()` мы как раз выполняем нужные расчеты, подготавливаем данные для дальнейшей отрисовки в методе `onDraw()`. В идеале, мы не ведем никакие расчеты в `onDraw()`, а берем конкретные подготовленные значения и просто рисуем.
+
+* Управление состоянием
+
