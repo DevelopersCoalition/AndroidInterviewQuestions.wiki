@@ -306,4 +306,6 @@ Layouts для отрисовки текста:
 
 https://www.youtube.com/watch?v=2fGI0TQkRY4&list=PL0SwNXKJbuNks7zOqvVTFRkM_unoIAC45
 https://www.youtube.com/watch?v=FKe4vqT4zpc&list=PL0SwNXKJbuNks7zOqvVTFRkM_unoIAC45&index=2
+https://dev.to/rubicon_dev/creating-custom-views-in-android-4n8b
+https://habr.com/ru/articles/727744/
 
