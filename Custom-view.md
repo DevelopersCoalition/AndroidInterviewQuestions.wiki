@@ -139,10 +139,13 @@ override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <declare-styleable name="CustomView">
-        <attr name="customText" format="string" />
-        <attr name="customTextColor" format="color" />
-    </declare-styleable>
+   <declare-styleable name="PieChart">
+       <attr name="showText" format="boolean" />
+       <attr name="labelPosition" format="enum">
+           <enum name="left" value="0"/>
+           <enum name="right" value="1"/>
+       </attr>
+   </declare-styleable>
 </resources>
 ```
 
