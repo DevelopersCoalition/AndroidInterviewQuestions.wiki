@@ -2,3 +2,4 @@
 
 ## Содержание
 
+* [Custom view](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/wiki/Custom-view)
