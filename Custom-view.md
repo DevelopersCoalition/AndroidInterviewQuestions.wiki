@@ -148,7 +148,6 @@ override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
 
 ![image](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/assets/90860710/d1e82503-bf3c-41ca-88ce-cf25833a7268)
 
-
 * `onTouchEvent`
 
 > Это один из методов обработки событий пользовательского ввода в `View`. Вызывается при каждом событии касания на `View`, например при нажатии, перемещении или отпускании пальца. 
@@ -159,8 +158,11 @@ override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
 
 * `dispatchTouchEvent` - `true`, если нужно получать дальше events при текущем взаимодействии
 * `onInterceptTouchEvent` - `true`, если нужно остановить распространение event дочерним элементам, только для `ViewGroup`
-* `onTouchEvent` - `true`, если удалось обработать событие
+* `onTouchEvent` - `true`, если удалось обработать событие. Если `false`, то обработка touches пойдет вверх по иерархии к родителю.
 
+![image](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/assets/90860710/533b8efb-93ca-4e77-a97e-65399809abf2)
+
+`OnTouchListener` приоритетнее чем `OnTouchEvent`.
 
 ## Обновление `View`
 
@@ -185,6 +187,15 @@ fun setShowText(showText: Boolean) {
     requestLayout()
 }
 ```
+
+## Этап измерения и компоновки
+
+![image](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/assets/90860710/bc939812-dc14-4037-9fb3-ebebba255ea9)
+
+1. Дочернее `View` определяет `LayoutParams` программно или в XML, а родитель извлекает эти значения с помощью `getLayoutParams()`.
+2. Родитель вычисляет `MeasureSpecs` и передает их вниз с помощью `child.measure()`.
+3. Метод `onMeasure()` вызывается с параметрами `MeasureSpecs`. В этом методе `View` вычисляет желаемую ширину/высоту и устанавливает ее с помощью `setMeasuredDimension`.
+4. Следующий и заключительный этап - этап компоновки. На этом этапе родитель вызывает `child.layout()` и устанавливает окончательный размер и положение дочернего элемента. При реализации собственного представления следует переопределять метод `onLayout()` только в том случае, если у представления есть другие подпредставления.
 
 ## Атрибуты
 
@@ -294,4 +305,5 @@ Layouts для отрисовки текста:
 ## Полезные ресурсы
 
 https://www.youtube.com/watch?v=2fGI0TQkRY4&list=PL0SwNXKJbuNks7zOqvVTFRkM_unoIAC45
+https://www.youtube.com/watch?v=FKe4vqT4zpc&list=PL0SwNXKJbuNks7zOqvVTFRkM_unoIAC45&index=2
 
