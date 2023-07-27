@@ -1,1 +1,1 @@
-Welcome to the AndroidInterviewQuestions wiki!
+# Гайдлайны по подготовке к собеседованию на Android Middle + senior
