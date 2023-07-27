@@ -53,7 +53,7 @@ class TestView @JvmOverloads constructor(
 
 * **Конструктор с одним параметром** `constructor(context: Context?)`. Используется для создания `View` из кода.
 * **Конструктор с двумя параметрами** `constructor(context: Context?, attrs: AttributeSet?)`. Используется для создания `View` с использованием XML-макета. В этом конструкторе можно получить значения атрибутов `View`, указанных в XML-разметке, и использовать их для настройки свойств `custom view`.
-* **Конструктор с тремя параметрами** `constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int)`. Вызывается при создании `View` с помощью XML-разметки и задании значения стиля `defStyleAttr` из темы.
+* **Конструктор с тремя параметрами** `constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int)`. Вызывается при создании `View` с помощью XML-разметки и задании значения стиля `defStyleAttr` (атрибуты по умолчанию) из темы.
 * **Конструктор с четырьмя параметрами** `constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int, defStyleRes: Int)`. Используется для создания `View` с использованием XML-макета, со стилем из темы и/или с ресурсом стиля.
 
 # Методы жизненного цикла
@@ -124,7 +124,7 @@ override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
 
 * `onLayout`
 
-> Метод `onLayout()` вызывается при каждом изменении размера и позиции `View`, в том числе при его создании и перерисовке. Обычно этот метод переопределяется в `custom view` только в том случае, когда в нем есть дочерние `View`, которые нужно разместить в определенном порядке.
+> Метод `onLayout()` вызывается при каждом изменении размера и позиции `View`, в том числе при его создании и перерисовке. Обычно этот метод переопределяется в `custom view` только в том случае, когда в нем есть дочерние `View`, которые нужно разместить в определенном порядке. При работе с обычными `View` вряд ли пригодится переопределять этот метод.
 
 * `onDraw`
 
@@ -155,6 +155,9 @@ override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
 * `requestLayout()` - используется, когда нужно изменить размеры `View`. Если у `View` были изменены размеры и/или позиция, необходимо вызвать метод `requestLayout()`, после которого последует вызов методов согласно жизненному циклу `View`, т.е. `onMeasure()` → `onLayout()` → `onDraw()`.
 
 > `invalidate()` и `requestLayout()` - эти вызовы имеют решающее значение для обеспечения надежного поведения `View`. Необходимо вызвать `invalidate` у `View` после любого изменения его свойств, которое может изменить его внешний вид, чтобы система знала, что его необходимо перерисовать. Необходимо вызвать `requestLayout()`, если свойство изменяется таким образом, что это может повлиять на размер или форму `View`. Если забыть о вызовах этих методов, это может привести к трудно обнаруживаемым ошибкам. Следует учесть, что `requestlayout` не гарантирует вызов `invalidate`, поэтому с `requestlayout` следует вызвать `invalidate`.
+> `invalidate()` и `requestLayout()` не выполняют действие незамедлительно, они лишь изменяют флаг, что нужно произвести действия при следующем проходе `Looper`. Если, например, вызвать N раз любой из этих методов, он вызовется только 1 раз.
+
+> Когда `View` вызывает `requestLayout()`, система пользовательского интерфейса Android просматривает всю иерархию `View`, чтобы определить, насколько большим должно быть каждое представление. Если он обнаружит конфликтующие измерения, он может пройти иерархию несколько раз.
 
 ```kotlin
 fun isShowText(): Boolean {
@@ -223,3 +226,45 @@ class CustomView @JvmOverloads constructor(
 ## RenderEffect
 
 В **Android 12** (уровень **API 31**) добавлен класс `RenderEffect`, который применяет общие графические эффекты, такие как размытие, цветовые фильтры, эффекты шейдера Android и другие, к объектам `View` и иерархиям рендеринга. Эффекты можно комбинировать либо как цепочку эффектов (состоящую из внутреннего и внешнего эффекта), либо как смешанные эффекты. Различные устройства Android могут поддерживать или не поддерживать эту функцию из-за ограниченной вычислительной мощности.
+
+## Жесты
+
+`Touch events` сами по себе не особенно полезны. Современные пользовательские интерфейсы определяют взаимодействие с помощью жестов, таких как _tapping_, _pulling_, _pushing_, _flinging_ и _zooming_. Для преобразования сырых `Touch events` в жесты Android предоставляет `GestureDetector`.
+
+```kotlin
+private val myListener =  object : GestureDetector.SimpleOnGestureListener() {
+    override fun onDown(e: MotionEvent): Boolean {
+        return true
+    }
+}
+
+private val detector: GestureDetector = GestureDetector(context, myListener)
+```
+
+Независимо от того, используется ли `GestureDetector.SimpleOnGestureListener`, всегда нужно реализовывать метод `onDown()`, который возвращает значение `true`. Этот шаг необходим, поскольку все жесты начинаются с сообщения `onDown()`. Если вернуть `false` из `onDown()`, как это делает `GestureDetector.SimpleOnGestureListener`, система предполагает, что следует игнорировать остальную часть жеста, а другие методы `GestureDetector.OnGestureListener` никогда не вызываются.
+Единственный раз, когда нужно вернуть `false` из `onDown()`, это если нужно игнорировать весь жест.
+
+## `ViewGroup`
+
+Мы можем рисовать только поверх `ViewGroup`
+
+## Рисование текста
+
+![image](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/assets/90860710/4c2a7ec2-c21d-4860-a060-a6b72c941ca1)
+
+По вертикали рисование текста идет относительно baseline, с которой ассоциируется координата `y = 0`.
+Layouts для отрисовки текста:
+BoringLayout - простой однострочный текст
+StaticLayout - многострочный неизменяемый текст
+DynamicLayout - изменяемый
+
+PorterDuff - способ наложения одного изображения на другое
+
+![image](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/assets/90860710/d2d540dd-aa50-457c-8461-6ed7ca2f0942)
+![image](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/assets/90860710/5e629497-4173-4a89-8156-d2d4e6bd0275)
+
+
+## Полезные ресурсы
+
+https://www.youtube.com/watch?v=2fGI0TQkRY4&list=PL0SwNXKJbuNks7zOqvVTFRkM_unoIAC45
+
