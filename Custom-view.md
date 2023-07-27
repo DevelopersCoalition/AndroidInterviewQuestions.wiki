@@ -70,6 +70,7 @@ class TestView @JvmOverloads constructor(
 > * `EXACTLY` - размер View должен быть задан точно (например, в `dp` или `px`). Это может быть указано в макете View с атрибутом `android:layout_width` или `android:layout_height` со значением фиксированной ширины или высоты.
 > * `AT_MOST` - `View` может быть любого размера, который не превышает указанный максимальный размер, например, `layout_width="wrap_content"`. Это означает, что `View` может иметь любой размер, пока он не превышает размер родительского контейнера.
 > * `UNSPECIFIED` - размер `View` может быть любым, не ограниченным размером родителя.
+
 > Для того, чтобы получить размеры `View` на основе `MeasureSpec`, можно использовать методы `MeasureSpec.getSize()` и `MeasureSpec.getMode()`:
 > * `getSize(measureSpec: Int)` - извлекает размер из заданного объекта `MeasureSpec`.
 > * `getMode(measureSpec: Int)` - извлекает режим из заданного объекта `MeasureSpec`.
@@ -114,3 +115,58 @@ override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
 
 * Управление состоянием
 
+> Методы `onSaveInstanceState()` и `onRestoreInstanceState()` позволяют сохранять и восстанавливать состояние `Vie`w в случае, когда система уничтожает и пересоздает `View`, например, при повороте экрана или при нехватке памяти.
+
+> Метод `onSaveInstanceState()` вызывается перед уничтожением `View`, и в нем необходимо сохранить состояние. В этом методе можно поместить все нужные нам данные в `Bundle`.
+
+> Метод `onRestoreInstanceState()` вызывается после того, как `View` была пересоздана, чтобы восстановить ее состояние из `Bundle`. Метод `onRestoreInstanceState()` может вызываться после метода `onFinishInflate()`, поэтому необходимо учитывать это при восстановлении состояния `View`. Эти методы могут работать только с `Serializable` или `Parcelable`.
+
+* `onTouchEvent`
+
+> Это один из методов обработки событий пользовательского ввода в `View`. Вызывается при каждом событии касания на `View`, например при нажатии, перемещении или отпускании пальца.
+
+## Обновление `View`
+
+Существуют два метода, которые заставляют `View` перерисовываться:
+* `invalidate()` - используется, когда нужно только перерисовать элемент.
+* `requestLayout()` - используется, когда нужно изменить размеры `View`. Если у `View` были изменены размеры и/или позиция, необходимо вызвать метод `requestLayout()`, после которого последует вызов методов согласно жизненному циклу `View`, т.е. `onMeasure()` → `onLayout()` → `onDraw()`.
+
+## Атрибуты
+
+### Определение атрибутов
+
+Для этого нужно создать XML-файл в папке `res/values` с расширением `attrs.xml` и описать там нужные атрибуты.
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="CustomView">
+        <attr name="customText" format="string" />
+        <attr name="customTextColor" format="color" />
+    </declare-styleable>
+</resources>
+```
+
+### Использование атрибутов
+
+```kotlin
+class CustomView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : View(context, attrs, defStyleAttr) {
+
+    private var customText: String? = null
+    private var customTextColor: Int = Color.BLACK
+
+    init {
+        val typedArray = context.obtainStyledAttributes(attrs, R.styleable.CustomView, defStyleAttr, 0)
+        customText = typedArray.getString(R.styleable.CustomView_customText)
+        customTextColor = typedArray.getColor(R.styleable.CustomView_customTextColor, Color.BLACK)
+        typedArray.recycle()
+    }
+
+    // остальной код
+}
+```
+
+После извлечения значения мы обязательно вызываем метод `typedArray.recycle()`, чтобы освободить ресурсы.
