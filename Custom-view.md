@@ -370,7 +370,7 @@ override fun onTouchEvent(event: MotionEvent): Boolean {
 По вертикали рисование текста идет относительно `baseline`, с которой ассоциируется координата `y = 0`.
 Layouts для отрисовки текста:
 * `BoringLayout` - простой однострочный текст
-* `StaticLayout` - многострочный неизменяемый текст
+* `StaticLayout` - многострочный неизменяемый текст, с помощью него можно вычислять высоту текста
 * `DynamicLayout` - изменяемый
 
 `PorterDuff` - способ наложения одного изображения на другое
@@ -384,4 +384,5 @@ https://www.youtube.com/watch?v=2fGI0TQkRY4&list=PL0SwNXKJbuNks7zOqvVTFRkM_unoIA
 https://www.youtube.com/watch?v=FKe4vqT4zpc&list=PL0SwNXKJbuNks7zOqvVTFRkM_unoIAC45&index=2
 https://dev.to/rubicon_dev/creating-custom-views-in-android-4n8b
 https://habr.com/ru/articles/727744/
+https://habr.com/ru/articles/730924/
 https://www.netguru.com/blog/how-to-correctly-save-the-state-of-a-custom-view-in-android
