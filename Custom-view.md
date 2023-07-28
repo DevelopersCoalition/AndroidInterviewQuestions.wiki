@@ -148,6 +148,82 @@ override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
 
 ![image](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/assets/90860710/d1e82503-bf3c-41ca-88ce-cf25833a7268)
 
+Среди преимуществ использования BaseSavedState - автоматическая обработка superState и более интеллектуальное управление памятью. При повороте экрана с помощью BaseSavedState состояние дочерних элементов не сохраняется в разреженный массив, а сохраняется в памяти: при повороте экрана системе действительно не нужно освобождать всю память, что не вызывает ненужных накладных расходов.
+
+### Иерархия состояний:
+
+* Save state
+
+> saveHierarchyState(SparseArray<Parcelable> container)
+
+> dispatchSaveInstanceState(SparseArray<Parcelable> container)
+
+> onSaveInstanceState()
+
+* Restore state
+
+> restoreHierarchyState(SparseArray<Parcelable> container)
+
+> dispatchRestoreInstanceState(SparseArray<Parcelable> container)
+
+> onRestoreInstanceState(Parcelable state)
+
+```java
+public void saveHierarchyState(SparseArray container) {
+    dispatchSaveInstanceState(container);
+}
+```
+
+```java
+@Override
+protected void dispatchSaveInstanceState(SparseArray<Parcelable> container) {
+    super.dispatchSaveInstanceState(container);
+    final int count = mChildrenCount;
+    final View[] children = mChildren;
+    for (int i = 0; i < count; i++) {
+        View c = children[i];
+        if ((c.mViewFlags & PARENT_SAVE_DISABLED_MASK) != PARENT_SAVE_DISABLED) {
+            c.dispatchSaveInstanceState(container);
+        }
+    }
+}
+```
+
+```java
+protected void dispatchSaveInstanceState(SparseArray<Parcelable> container) {
+    if (mID != NO_ID && (mViewFlags & SAVE_DISABLED_MASK) == 0) {
+        mPrivateFlags &= ~PFLAG_SAVE_STATE_CALLED;
+        Parcelable state = onSaveInstanceState();
+        if ((mPrivateFlags & PFLAG_SAVE_STATE_CALLED) == 0) {
+            throw new IllegalStateException(
+                    "Derived class did not call super.onSaveInstanceState()");
+        }
+        if (state != null) {
+            // Log.i("View", "Freezing #" + Integer.toHexString(mID)
+            // + ": " + state);
+            container.put(mID, state);
+        }
+    }
+}
+```
+
+Каждое состояние хранится в одном контейнере и является общим для всей иерархии представлений.
+
+![image](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/assets/90860710/1f75a503-8b6b-4481-b3af-89939102021d)
+
+Теги `@+id/customViewSwitch` и `@+id/customViewEditText` повторяются, поэтому сгенерированный разреженный массив сохраняет дочерние элементы `@+id/switch1`, затем `@+id/switch2` и, наконец, `@+id/switch3`.
+
+При использовании одинаковых id у дочерних View сохранится и восстановится состояние только последней View с соответствующим id, так как состояние маппится в контейнере по id. 
+
+![image](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/assets/90860710/c1a3dba4-c0db-43af-bdd5-cd030459bfa3)
+
+Способы решения проблемы в статье:
+https://www.netguru.com/blog/how-to-correctly-save-the-state-of-a-custom-view-in-android
+
+![image](https://github.com/DevelopersCoalition/AndroidInterviewQuestions/assets/90860710/d480dfbb-6fc9-4450-b8d1-8a8735ec340f)
+
+https://github.com/stramek/CustomViewStatePlayground
+
 * `onTouchEvent`
 
 > Это один из методов обработки событий пользовательского ввода в `View`. Вызывается при каждом событии касания на `View`, например при нажатии, перемещении или отпускании пальца. 
@@ -308,4 +384,4 @@ https://www.youtube.com/watch?v=2fGI0TQkRY4&list=PL0SwNXKJbuNks7zOqvVTFRkM_unoIA
 https://www.youtube.com/watch?v=FKe4vqT4zpc&list=PL0SwNXKJbuNks7zOqvVTFRkM_unoIAC45&index=2
 https://dev.to/rubicon_dev/creating-custom-views-in-android-4n8b
 https://habr.com/ru/articles/727744/
-
+https://www.netguru.com/blog/how-to-correctly-save-the-state-of-a-custom-view-in-android
